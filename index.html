@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="技術士（総合技術監理部門）択一問題の個人学習アプリ。苦手問題を優先出題し、管理技術ごとの正答率をレーダーチャートで可視化します。">
+  <meta name="theme-color" content="#f6f7f9">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <title>総監択一アプリ</title>
+  <meta name="apple-mobile-web-app-title" content="総監択一">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Outfit:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="bg-glow" aria-hidden="true"></div>
+
+  <!-- ===== Home ===== -->
+  <main id="screen-home" class="screen active">
+    <header class="app-header">
+      <p class="eyebrow">技術士 総合技術監理部門</p>
+      <h1>総監択一<span class="grad">アプリ</span></h1>
+    </header>
+
+    <section class="card backup-alert" id="backup-alert" hidden role="status">
+      <p id="backup-msg">前回のバックアップから30日以上経ちました。学習履歴を書き出して保存しておきましょう。</p>
+      <div class="tool-row">
+        <button id="btn-backup-now" class="btn-ghost">今すぐ書き出す</button>
+        <button id="btn-backup-later" class="btn-ghost">あとで</button>
+      </div>
+    </section>
+
+    <section class="card streak" id="streak-card" aria-label="連続学習日数">
+      <div class="streak-flame" aria-hidden="true">🔥</div>
+      <div class="streak-main">
+        <span class="streak-num" id="streak-num">0</span><span class="streak-unit">日連続</span>
+        <span class="streak-sub" id="streak-sub">今日も1セット解いて記録を伸ばそう</span>
+        <div class="week" id="streak-week"></div>
+      </div>
+    </section>
+
+    <section class="card stats" aria-label="学習状況">
+      <div class="stat"><span class="stat-num" id="stat-total">0</span><span class="stat-label">収録問題</span></div>
+      <div class="stat"><span class="stat-num" id="stat-done">0</span><span class="stat-label">解答済み</span></div>
+      <div class="stat"><span class="stat-num" id="stat-rate">0%</span><span class="stat-label">通算正答率</span></div>
+    </section>
+
+    <button id="btn-start" class="btn-primary">
+      <span>学習を始める</span><small>苦手・未解答を優先して5問出題</small>
+    </button>
+
+    <section class="card scope" aria-labelledby="scope-title">
+      <h2 id="scope-title">分野を選んで出題</h2>
+      <label class="field" for="scope-cat">管理技術
+        <select id="scope-cat"></select>
+      </label>
+      <label class="field" for="scope-sub">中項目
+        <select id="scope-sub"></select>
+      </label>
+      <p class="note" id="scope-count"></p>
+      <button id="btn-scope-start" class="btn-secondary">この範囲で5問出題</button>
+    </section>
+
+    <section class="card" aria-labelledby="radar-title">
+      <h2 id="radar-title">苦手分野の見える化</h2>
+      <div class="tabs" id="category-tabs" role="tablist"></div>
+      <div class="chart-wrap"><canvas id="radar-chart" aria-label="中項目別正答率レーダーチャート"></canvas></div>
+      <ul class="sub-list" id="sub-list"></ul>
+    </section>
+
+    <section class="card data-tools" aria-labelledby="data-title">
+      <h2 id="data-title">データ管理</h2>
+      <p class="note">解答履歴はこの端末のブラウザ内に保存されます。バックアップや他端末への移行には、書き出し・読み込みを使ってください。</p>
+      <div class="tool-row">
+        <button id="btn-export" class="btn-ghost">書き出し</button>
+        <label class="btn-ghost" for="file-import">読み込み</label>
+        <input type="file" id="file-import" accept="application/json" hidden>
+        <button id="btn-reset" class="btn-ghost danger">リセット</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===== Quiz ===== -->
+  <main id="screen-quiz" class="screen">
+    <div class="quiz-top">
+      <button id="btn-quit" class="icon-btn" aria-label="ホームに戻る">✕</button>
+      <div class="progress"><div class="progress-bar" id="progress-bar"></div></div>
+      <span class="progress-text" id="progress-text">1/5</span>
+    </div>
+    <p class="scope-label" id="quiz-scope"></p>
+    <article class="card question-card">
+      <div class="q-meta"><span class="chip" id="q-category"></span><span class="chip sub" id="q-sub"></span></div>
+      <p class="q-source" id="q-source"></p>
+      <h2 class="q-text" id="q-text"></h2>
+    </article>
+    <div class="choices" id="choices"></div>
+    <section class="card feedback" id="feedback" hidden>
+      <p class="verdict" id="verdict"></p>
+      <h3>解説</h3>
+      <p class="explanation" id="explanation"></p>
+    </section>
+    <div class="bottom-bar">
+      <button id="btn-next" class="btn-primary" hidden>次の問題へ</button>
+    </div>
+  </main>
+
+  <!-- ===== Result ===== -->
+  <main id="screen-result" class="screen">
+    <section class="card result-card">
+      <p class="eyebrow">今回の結果</p>
+      <div class="score-ring" id="score-ring"><span id="score-text">0/5</span></div>
+      <p class="result-msg" id="result-msg"></p>
+      <p class="result-streak" id="result-streak"></p>
+    </section>
+    <ul class="result-list" id="result-list"></ul>
+    <div class="bottom-bar stack">
+      <button id="btn-again" class="btn-primary">もう1セット</button>
+      <button id="btn-home" class="btn-ghost wide">ホームへ</button>
+    </div>
+  </main>
+</body>
+</html>
