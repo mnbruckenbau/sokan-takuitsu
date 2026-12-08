@@ -159,7 +159,7 @@ h2 { font-size: 17px; margin: 0 0 12px; }
 .chip { font-size: 12px; padding: 2px 10px; border-radius: 999px; background: var(--surface-2); color: var(--navy); }
 .chip.sub { background: var(--accent-soft); color: var(--accent); }
 .q-source { margin: 0; font-size: 12px; color: var(--muted); }
-.q-text { font-size: 18px; font-weight: 500; line-height: 1.9; margin: 6px 0 0; }
+.q-text { font-size: 18px; font-weight: 500; line-height: 1.9; margin: 6px 0 0; white-space: pre-wrap; }
 
 .choices { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
 .choice {
